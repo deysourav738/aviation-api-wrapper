@@ -1,0 +1,49 @@
+spring:
+  application:
+    name: aviation-api-wrapper
+  cache:
+    cache-names:
+      - airports
+
+aviation-weather:
+  base-url: https://aviationweather.gov
+  airport-path: /api/data/airport
+  user-agent: aviation-api-wrapper/1.0 (backend-engineer-assessment)
+  timeout: 3s
+  cache-ttl-minutes: 15
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+resilience4j:
+  retry:
+    instances:
+      aviationWeather:
+        max-attempts: 3
+        wait-duration: 250ms
+        retry-exceptions:
+          - com.aviation.wrapper.support.exception.UpstreamServiceException
+          - org.springframework.web.reactive.function.client.WebClientRequestException
+  circuitbreaker:
+    instances:
+      aviationWeather:
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 15s
+        permitted-number-of-calls-in-half-open-state: 3
+        automatic-transition-from-open-to-half-open-enabled: true
+        record-exceptions:
+          - com.aviation.wrapper.support.exception.UpstreamServiceException
+          - org.springframework.web.reactive.function.client.WebClientRequestException
+
+logging:
+  pattern:
+    level: "%5p [%X{requestId:-}]"
